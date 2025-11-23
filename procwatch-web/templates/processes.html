@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Процессы - ProcWatch Web{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-diagram-2"></i> Текущие процессы</h2>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <button class="btn btn-primary me-2" onclick="refreshProcesses()">
+            <i class="bi bi-arrow-clockwise"></i> Обновить
+        </button>
+        <small class="text-muted">Последнее обновление: <span id="lastUpdate">-</span></small>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list"></i> Список процессов
+    </div>
+    <div class="card-body">
+        <div id="processesList"></div>
+    </div>
+</div>
+
+<script>
+function refreshProcesses() {
+    fetch('/api/processes-list')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                renderProcesses(data.processes, data.timestamp);
+            }
+        })
+        .catch(error => console.error('Error:', error));
+}
+
+function renderProcesses(processes, timestamp) {
+    let html = '<div class="table-responsive">';
+    html += '<table class="table table-hover table-sm"><thead><tr>';
+    html += '<th>PID</th><th>Процесс</th><th>Путь</th><th>PPID</th>';
+    html += '<th>Пользователь</th><th>Память (MB)</th><th>CPU %</th>';
+    if ({{ 'true' if current_user.is_admin() else 'false' }}) {
+        html += '<th>Слушатели</th><th>Действие</th>';
+    }
+    html += '</tr></thead><tbody>';
+    
+    processes.forEach(p => {
+        html += '<tr>';
+        html += `<td><code>${p.pid}</code></td>`;
+        html += `<td>${p.name}</td>`;
+        html += `<td><small>${p.exe}</small></td>`;
+        html += `<td>${p.ppid}</td>`;
+        html += `<td>${p.username}</td>`;
+        html += `<td>${(p.memory_rss / 1024 / 1024).toFixed(2)}</td>`;
+        html += `<td>${p.cpu_percent}</td>`;
+        if ({{ 'true' if current_user.is_admin() else 'false' }}) {
+            html += `<td><span class="badge bg-info">${p.listeners}</span></td>`;
+            html += `<td><button class="btn btn-sm btn-primary" onclick="createDumpQuick(${p.pid}, '${p.name}')">Дамп</button></td>`;
+        }
+        html += '</tr>';
+    });
+    
+    html += '</tbody></table></div>';
+    
+    document.getElementById('processesList').innerHTML = html;
+    document.getElementById('lastUpdate').textContent = new Date(timestamp).toLocaleTimeString();
+}
+
+function createDumpQuick(pid, name) {
+    if (!confirm(`Создать дамп для процесса ${name} (PID ${pid})?`)) return;
+    
+    fetch(`/api/create-dump/${pid}`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(`Дамп создан: ${data.file_path}`);
+        } else {
+            alert(`Ошибка: ${data.error}`);
+        }
+    });
+}
+
+// Загружаем процессы при открытии страницы
+refreshProcesses();
+setInterval(refreshProcesses, 5000);
+</script>
+{% endblock %}

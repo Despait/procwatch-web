@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Обзор - ProcWatch Web{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-speedometer2"></i> Обзор системы</h2>
+
+<!-- Статистика -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.total_reports }}</div>
+            <div class="stat-label">Всего отчётов</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.total_findings }}</div>
+            <div class="stat-label">Находок в отчётах</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.total_dumps }}</div>
+            <div class="stat-label">Дампов памяти</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.total_users }}</div>
+            <div class="stat-label">Пользователей</div>
+        </div>
+    </div>
+</div>
+
+<!-- Быстрые действия -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-lightning"></i> Быстрые действия
+    </div>
+    <div class="card-body">
+        <button class="btn btn-primary me-2" onclick="scanNow()">
+            <i class="bi bi-arrow-clockwise"></i> Запустить сканирование
+        </button>
+        <a href="/reports" class="btn btn-outline-primary me-2">
+            <i class="bi bi-file-text"></i> Все отчёты
+        </a>
+        <a href="/processes" class="btn btn-outline-primary">
+            <i class="bi bi-diagram-2"></i> Текущие процессы
+        </a>
+    </div>
+</div>
+
+<!-- Недавние отчёты -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-clock-history"></i> Недавние отчёты
+    </div>
+    <div class="card-body">
+        {% if recent_reports %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Тип</th>
+                        <th>Находок</th>
+                        <th>Создан</th>
+                        <th>Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in recent_reports %}
+                    <tr>
+                        <td><strong>{{ report.name }}</strong></td>
+                        <td>
+                            {% if report.report_type == 'snapshot' %}
+                            <span class="badge bg-info">Снимок</span>
+                            {% elif report.report_type == 'monitor' %}
+                            <span class="badge bg-warning">Мониторинг</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ report.report_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ report.findings|length }}</td>
+                        <td>{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="/report/{{ report.id }}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-eye"></i> Просмотр
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-center py-3">Отчётов не найдено</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Модальное окно для сканирования -->
+<div class="modal fade" id="scanModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Запуск сканирования</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Это может занять некоторое время. Продолжить?</p>
+                <div id="scanProgress" style="display:none;">
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%"></div>
+                    </div>
+                    <p class="mt-2 text-muted">Выполняется сканирование...</p>
+                </div>
+                <div id="scanResult" style="display:none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="scanClose">Закрыть</button>
+                <button type="button" class="btn btn-primary" onclick="confirmScan()" id="scanConfirm">Начать сканирование</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function scanNow() {
+    const modal = new bootstrap.Modal(document.getElementById('scanModal'));
+    modal.show();
+}
+
+function confirmScan() {
+    document.getElementById('scanConfirm').disabled = true;
+    document.getElementById('scanProgress').style.display = 'block';
+    
+    fetch('/api/scan-now', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('scanProgress').style.display = 'none';
+        const resultDiv = document.getElementById('scanResult');
+        
+        if (data.success) {
+            resultDiv.innerHTML = `
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle"></i> <strong>Успешно!</strong><br>
+                    ${data.message}<br>
+                    <a href="/report/${data.report_id}" class="btn btn-sm btn-primary mt-2">Просмотреть отчёт</a>
+                </div>
+            `;
+        } else {
+            resultDiv.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-circle"></i> <strong>Ошибка:</strong><br>
+                    ${data.error}
+                </div>
+            `;
+        }
+        resultDiv.style.display = 'block';
+        document.getElementById('scanClose').textContent = 'Закрыть';
+        document.getElementById('scanConfirm').style.display = 'none';
+    })
+    .catch(error => {
+        document.getElementById('scanProgress').style.display = 'none';
+        document.getElementById('scanResult').innerHTML = `
+            <div class="alert alert-danger">
+                <i class="bi bi-exclamation-circle"></i> <strong>Ошибка:</strong><br>
+                ${error.message}
+            </div>
+        `;
+        document.getElementById('scanResult').style.display = 'block';
+        document.getElementById('scanConfirm').style.display = 'none';
+    });
+}
+</script>
+{% endblock %}

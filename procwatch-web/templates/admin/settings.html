@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Настройки - ProcWatch Web{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-gear"></i> Настройки приложения</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Информация о системе
+            </div>
+            <div class="card-body">
+                <p>
+                    <strong>Версия приложения:</strong><br>
+                    {{ app_version }}
+                </p>
+                <p>
+                    <strong>Название:</strong><br>
+                    {{ app_name }}
+                </p>
+                <p>
+                    <strong>Сервер:</strong><br>
+                    Flask 2.3.3
+                </p>
+                <p>
+                    <strong>БД:</strong><br>
+                    SQLite
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-shield-check"></i> Статистика безопасности
+            </div>
+            <div class="card-body">
+                <p>
+                    <strong>Всего пользователей:</strong><br>
+                    Данные подгружаются...
+                </p>
+                <p>
+                    <strong>Администраторов:</strong><br>
+                    Данные подгружаются...
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-tools"></i> Обслуживание
+    </div>
+    <div class="card-body">
+        <p class="text-muted">Функции обслуживания будут добавлены в будущих версиях.</p>
+        <button class="btn btn-outline-secondary" disabled>
+            <i class="bi bi-arrow-repeat"></i> Очистить кэш
+        </button>
+        <button class="btn btn-outline-secondary" disabled>
+            <i class="bi bi-database"></i> Оптимизировать БД
+        </button>
+    </div>
+</div>
+{% endblock %}

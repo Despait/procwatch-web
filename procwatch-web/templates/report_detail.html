@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Отчёт {{ report.id }} - ProcWatch Web{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="/reports" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Назад к отчётам
+    </a>
+</div>
+
+<h2 class="mb-4">
+    <i class="bi bi-file-text"></i> Отчёт #{{ report.id }}
+</h2>
+
+<!-- Информация об отчёте -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-info-circle"></i> Информация об отчёте
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Название:</strong> {{ report.name }}</p>
+                <p><strong>Тип:</strong>
+                    {% if report.report_type == 'snapshot' %}
+                    <span class="badge bg-info">Снимок</span>
+                    {% elif report.report_type == 'monitor' %}
+                    <span class="badge bg-warning">Мониторинг</span>
+                    {% else %}
+                    <span class="badge bg-secondary">{{ report.report_type }}</span>
+                    {% endif %}
+                </p>
+                <p><strong>Процессов в отчёте:</strong> {{ report.snapshot_count }}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Создан:</strong> {{ report.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                <p><strong>Создал:</strong> {{ report.created_by.username if report.created_by else 'Система' }}</p>
+                <p><strong>Находок:</strong> <span class="badge bg-secondary">{{ findings|length }}</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Таблица находок -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> Находки
+    </div>
+    <div class="card-body">
+        {% if findings %}
+        <div class="table-responsive">
+            <table class="table table-hover table-sm">
+                <thead>
+                    <tr>
+                        <th>PID</th>
+                        <th>Процесс</th>
+                        <th>Путь</th>
+                        <th>Флаги</th>
+                        <th>Риск</th>
+                        <th>Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for finding in findings %}
+                    <tr>
+                        <td>
+                            <code>{{ finding.pid }}</code>
+                        </td>
+                        <td>{{ finding.process_name }}</td>
+                        <td>
+                            <small>{{ finding.exe_path }}</small>
+                        </td>
+                        <td>
+                            {% for flag in finding.get_flags() %}
+                            <span class="badge bg-light text-dark me-1 mb-1">{{ flag }}</span>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% if finding.risk_level == 'HIGH' %}
+                            <span class="badge bg-danger">{{ finding.risk_level }}</span>
+                            {% elif finding.risk_level == 'MEDIUM' %}
+                            <span class="badge bg-warning text-dark">{{ finding.risk_level }}</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ finding.risk_level }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if current_user.is_admin() %}
+                            <button class="btn btn-sm btn-primary" onclick="createDump({{ finding.pid }})">
+                                <i class="bi bi-download"></i> Дамп
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr style="display:none;" id="details-{{ finding.id }}">
+                        <td colspan="6">
+                            <div class="alert alert-light mb-0">
+                                <strong>Дополнительные данные:</strong>
+                                <pre class="mb-0">{{ finding.details }}</pre>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-center py-4">Находок не найдено</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Модальное окно для создания дампа -->
+<div class="modal fade" id="dumpModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Создание дампа памяти</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Создание дампа памяти для процесса PID: <strong id="dumpPid"></strong></p>
+                <div id="dumpProgress" style="display:none;">
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%"></div>
+                    </div>
+                    <p class="mt-2 text-muted">Выполняется создание дампа...</p>
+                </div>
+                <div id="dumpResult" style="display:none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="dumpClose">Закрыть</button>
+                <button type="button" class="btn btn-primary" onclick="confirmDump()" id="dumpConfirm">Создать дамп</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentDumpPid = null;
+
+function createDump(pid) {
+    currentDumpPid = pid;
+    document.getElementById('dumpPid').textContent = pid;
+    document.getElementById('dumpProgress').style.display = 'none';
+    document.getElementById('dumpResult').style.display = 'none';
+    document.getElementById('dumpConfirm').style.display = 'inline-block';
+    document.getElementById('dumpClose').textContent = 'Отмена';
+    const modal = new bootstrap.Modal(document.getElementById('dumpModal'));
+    modal.show();
+}
+
+function confirmDump() {
+    if (!currentDumpPid) return;
+    
+    document.getElementById('dumpConfirm').disabled = true;
+    document.getElementById('dumpProgress').style.display = 'block';
+    
+    fetch(`/api/create-dump/${currentDumpPid}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('dumpProgress').style.display = 'none';
+        const resultDiv = document.getElementById('dumpResult');
+        
+        if (data.success) {
+            resultDiv.innerHTML = `
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle"></i> <strong>Дамп создан!</strong><br>
+                    ${data.message}<br>
+                    <small class="text-muted">Размер: ${(data.file_size / 1024 / 1024).toFixed(2)} MB</small>
+                </div>
+            `;
+        } else {
+            resultDiv.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-circle"></i> <strong>Ошибка:</strong><br>
+                    ${data.error}
+                </div>
+            `;
+        }
+        resultDiv.style.display = 'block';
+        document.getElementById('dumpClose').textContent = 'Закрыть';
+        document.getElementById('dumpConfirm').style.display = 'none';
+    })
+    .catch(error => {
+        document.getElementById('dumpProgress').style.display = 'none';
+        document.getElementById('dumpResult').innerHTML = `
+            <div class="alert alert-danger">
+                <i class="bi bi-exclamation-circle"></i> <strong>Ошибка:</strong><br>
+                ${error.message}
+            </div>
+        `;
+        document.getElementById('dumpResult').style.display = 'block';
+        document.getElementById('dumpConfirm').style.display = 'none';
+    });
+}
+</script>
+{% endblock %}

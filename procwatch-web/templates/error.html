@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Ошибка {{ code }} - ProcWatch Web{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 4rem 0;">
+    <h1 style="font-size: 3em; font-weight: bold; color: #667eea;">{{ code }}</h1>
+    <h2 style="font-size: 1.8em; color: #495057; margin: 1rem 0;">{{ message }}</h2>
+    <p style="color: #6c757d; margin: 2rem 0;">
+        К сожалению, произошла ошибка при обработке вашего запроса.
+    </p>
+    <a href="/dashboard" class="btn btn-primary btn-lg">
+        <i class="bi bi-house"></i> Вернуться на главную
+    </a>
+</div>
+{% endblock %}

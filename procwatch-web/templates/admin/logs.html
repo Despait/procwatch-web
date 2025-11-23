@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Логи действий - ProcWatch Web{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-journal-text"></i> Логи действий</h2>
+
+<!-- Фильтры -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="filterUser" class="form-label">Пользователь</label>
+                <select class="form-select" id="filterUser" name="user">
+                    <option value="">Все пользователи</option>
+                    {% for u in users %}
+                    <option value="{{ u.id }}" {% if request.args.get('user') == u.id|string %}selected{% endif %}>
+                        {{ u.username }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="filterAction" class="form-label">Действие</label>
+                <input type="text" class="form-control" id="filterAction" name="action" placeholder="Введите действие">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel"></i> Фильтр
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Таблица логов -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list"></i> История действий
+    </div>
+    <div class="card-body">
+        {% if logs.items %}
+        <div class="table-responsive">
+            <table class="table table-hover table-sm">
+                <thead>
+                    <tr>
+                        <th>Время</th>
+                        <th>Пользователь</th>
+                        <th>Действие</th>
+                        <th>Описание</th>
+                        <th>Статус</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs.items %}
+                    <tr>
+                        <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>
+                            <strong>{{ log.user.username }}</strong>
+                        </td>
+                        <td>
+                            <code>{{ log.action }}</code>
+                        </td>
+                        <td>
+                            <small>{{ log.description[:80] }}</small>
+                        </td>
+                        <td>
+                            {% if log.status == 'success' %}
+                            <span class="badge bg-success">Успех</span>
+                            {% else %}
+                            <span class="badge bg-danger">Ошибка</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small>{{ log.ip_address }}</small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Пагинация -->
+        {% if logs.pages > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if logs.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin_logs', page=logs.prev_num, **request.args.to_dict()) }}">← Назад</a>
+                </li>
+                {% endif %}
+                {% for page_num in logs.iter_pages() %}
+                    {% if page_num %}
+                    <li class="page-item {% if page_num == logs.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('admin_logs', page=page_num, **request.args.to_dict()) }}">{{ page_num }}</a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                {% if logs.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin_logs', page=logs.next_num, **request.args.to_dict()) }}">Вперёд →</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <p class="text-muted text-center py-4">Логов не найдено</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

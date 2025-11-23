@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ProcWatch Web{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .navbar-brand i {
+            font-size: 1.5em;
+        }
+        .sidebar {
+            background: white;
+            border-right: 1px solid #dee2e6;
+            min-height: 100vh;
+            padding: 1rem 0;
+        }
+        .sidebar a {
+            display: block;
+            padding: 0.75rem 1.5rem;
+            color: #495057;
+            text-decoration: none;
+            transition: all 0.3s;
+            border-left: 3px solid transparent;
+        }
+        .sidebar a:hover, .sidebar a.active {
+            background-color: #f8f9fa;
+            color: #667eea;
+            border-left-color: #667eea;
+            padding-left: 1.25rem;
+        }
+        .sidebar .section-title {
+            padding: 1rem 1.5rem 0.5rem;
+            font-weight: bold;
+            color: #6c757d;
+            font-size: 0.85em;
+            text-transform: uppercase;
+        }
+        .main-content {
+            padding: 2rem;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-weight: 500;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #6a3f8f 100%);
+            color: white;
+        }
+        .stat-card {
+            text-align: center;
+            padding: 1.5rem;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 1rem;
+        }
+        .stat-card .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-card .stat-label {
+            color: #6c757d;
+            font-size: 0.9em;
+            margin-top: 0.5rem;
+        }
+        .alert {
+            border: none;
+            border-radius: 8px;
+        }
+        .table-responsive {
+            border-radius: 8px;
+        }
+        .table {
+            margin-bottom: 0;
+        }
+        .table thead th {
+            background-color: #f8f9fa;
+            border: none;
+            font-weight: 600;
+            color: #495057;
+        }
+        .table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        .badge {
+            font-weight: 500;
+            padding: 0.35em 0.65em;
+        }
+        .badge-success { background-color: #198754; }
+        .badge-danger { background-color: #dc3545; }
+        .badge-warning { background-color: #ffc107; color: #000; }
+        .badge-info { background-color: #0dcaf0; }
+        .risk-low { background-color: #6c757d; }
+        .risk-medium { background-color: #ffc107; color: #000; }
+        .risk-high { background-color: #dc3545; }
+        .footer {
+            background-color: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+            padding: 1.5rem;
+            text-align: center;
+            color: #6c757d;
+            margin-top: 3rem;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Навигационная панель -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-cpu"></i>
+                ProcWatch Web
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i>
+                            {{ current_user.username }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="/dashboard"><i class="bi bi-house"></i> Главная</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% if current_user.is_admin() %}
+                            <li><a class="dropdown-item" href="/admin/users"><i class="bi bi-people"></i> Пользователи</a></li>
+                            <li><a class="dropdown-item" href="/admin/logs"><i class="bi bi-journal-text"></i> Логи</a></li>
+                            <li><a class="dropdown-item" href="/admin/settings"><i class="bi bi-gear"></i> Настройки</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% endif %}
+                            <li><a class="dropdown-item" href="/logout"><i class="bi bi-box-arrow-right"></i> Выход</a></li>
+                        </ul>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <div class="container-fluid">
+        <div class="row">
+            {% if current_user.is_authenticated %}
+            <!-- Сайдбар -->
+            <div class="col-lg-2 sidebar">
+                <div class="section-title">Основное</div>
+                <a href="/dashboard" {% if request.endpoint == 'dashboard' %}class="active"{% endif %}>
+                    <i class="bi bi-speedometer2"></i> Обзор
+                </a>
+                <a href="/reports" {% if request.endpoint in ['reports', 'report_detail'] %}class="active"{% endif %}>
+                    <i class="bi bi-file-text"></i> Отчёты
+                </a>
+                <a href="/processes" {% if request.endpoint == 'processes' %}class="active"{% endif %}>
+                    <i class="bi bi-diagram-2"></i> Процессы
+                </a>
+
+                {% if current_user.is_admin() %}
+                <div class="section-title" style="margin-top: 1.5rem;">Администрирование</div>
+                <a href="/admin/users" {% if request.endpoint in ['admin_users', 'admin_user_create', 'admin_user_edit', 'admin_user_delete'] %}class="active"{% endif %}>
+                    <i class="bi bi-people"></i> Пользователи
+                </a>
+                <a href="/admin/logs" {% if request.endpoint == 'admin_logs' %}class="active"{% endif %}>
+                    <i class="bi bi-journal-text"></i> Логи действий
+                </a>
+                <a href="/admin/settings" {% if request.endpoint == 'admin_settings' %}class="active"{% endif %}>
+                    <i class="bi bi-gear"></i> Настройки
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Основной контент -->
+            <div class="{% if current_user.is_authenticated %}col-lg-10{% else %}col-12{% endif %} main-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                {% if category == 'success' %}
+                                    <i class="bi bi-check-circle"></i>
+                                {% elif category == 'danger' %}
+                                    <i class="bi bi-exclamation-circle"></i>
+                                {% elif category == 'warning' %}
+                                    <i class="bi bi-exclamation-triangle"></i>
+                                {% else %}
+                                    <i class="bi bi-info-circle"></i>
+                                {% endif %}
+                                <strong>{{ message }}</strong>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Футер -->
+    <footer class="footer">
+        <p>&copy; 2024 {{ app_name }} v{{ app_version }}. Все права защищены.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

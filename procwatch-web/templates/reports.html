@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Отчёты - ProcWatch Web{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-file-text"></i> Отчёты о сканировании</h2>
+
+<!-- Фильтры -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label for="filterType" class="form-label">Тип отчёта</label>
+                <select class="form-select" id="filterType" name="type">
+                    <option value="">Все типы</option>
+                    <option value="snapshot" {% if request.args.get('type') == 'snapshot' %}selected{% endif %}>Снимок</option>
+                    <option value="monitor" {% if request.args.get('type') == 'monitor' %}selected{% endif %}>Мониторинг</option>
+                    <option value="volatility" {% if request.args.get('type') == 'volatility' %}selected{% endif %}>Volatility</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel"></i> Применить фильтр
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Таблица отчётов -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list"></i> Список отчётов
+    </div>
+    <div class="card-body">
+        {% if reports.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Тип</th>
+                        <th>Находок</th>
+                        <th>Создал</th>
+                        <th>Дата</th>
+                        <th>Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in reports.items %}
+                    <tr>
+                        <td>
+                            <strong>{{ report.name }}</strong>
+                            {% if report.snapshot_count > 0 %}
+                            <br><small class="text-muted">процессов: {{ report.snapshot_count }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if report.report_type == 'snapshot' %}
+                            <span class="badge bg-info">Снимок</span>
+                            {% elif report.report_type == 'monitor' %}
+                            <span class="badge bg-warning">Мониторинг</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ report.report_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">{{ report.findings|length }}</span>
+                        </td>
+                        <td>{{ report.created_by.username if report.created_by else 'Система' }}</td>
+                        <td>{{ report.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>
+                            <a href="/report/{{ report.id }}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-eye"></i> Просмотр
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Пагинация -->
+        {% if reports.pages > 1 %}
+        <nav aria-label="Пагинация" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if reports.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('reports', page=reports.prev_num, **request.args.to_dict()) }}">← Назад</a>
+                </li>
+                {% endif %}
+
+                {% for page_num in reports.iter_pages() %}
+                    {% if page_num %}
+                    <li class="page-item {% if page_num == reports.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('reports', page=page_num, **request.args.to_dict()) }}">{{ page_num }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if reports.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('reports', page=reports.next_num, **request.args.to_dict()) }}">Вперёд →</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <p class="text-muted text-center py-4">Отчётов не найдено</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
